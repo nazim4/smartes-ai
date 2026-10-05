@@ -1,0 +1,44 @@
+# Node
+node_modules/
+.pnpm-store/
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Local fixtures (too big to commit)
+apps/ai/tests/fixtures/**/*.mp4
+apps/ai/tests/fixtures/**/*.avi
+apps/ai/tests/fixtures/**/*.mov
+
+# Docker
+docker-compose.override.yml
+
+# Logs
+*.log
+logs/
