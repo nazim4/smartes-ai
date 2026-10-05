@@ -1,0 +1,16 @@
+{
+  "name": "smartes-ai",
+  "private": true,
+  "packageManager": "pnpm@9.0.0",
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "dev:api": "pnpm --filter reference-api dev",
+    "dev:web": "pnpm --filter web dev",
+    "test": "pnpm --recursive test",
+    "build": "pnpm --recursive build"
+  },
+  "devDependencies": {
+    "prettier": "^3.3.0",
+    "typescript": "^5.4.0"
+  }
+}

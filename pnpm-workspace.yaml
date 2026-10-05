@@ -1,0 +1,4 @@
+packages:
+  - 'apps/reference-api'
+  - 'apps/web'
+  - 'packages/*'
