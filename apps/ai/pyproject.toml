@@ -1,0 +1,36 @@
+[project]
+name = "smartes-ai"
+version = "0.1.0"
+description = "AI security camera add-on for Smartes estate app"
+requires-python = ">=3.11"
+readme = "README.md"
+
+[tool.ruff]
+line-length = 90
+target-version = "py311"
+exclude = ["venv", ".venv", "__pycache__"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "UP",  # pyupgrade
+]
+ignore = [
+    "E501",  # line length handled by formatter
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+asyncio_mode = "auto"
+addopts = "-v --strict-markers"
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true

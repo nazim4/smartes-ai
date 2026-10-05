@@ -1,0 +1,25 @@
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local env
+.env
+.env.local
+
+# Large media (don't commit camera footage)
+*.mp4
+*.avi
+*.mov
+*.mkv
+
+# Model weights (downloaded by ultralytics on first run)
+*.pt
+*.onnx
+*.engine

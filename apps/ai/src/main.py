@@ -1,0 +1,121 @@
+"""
+Smartes AI service — FastAPI entrypoint.
+
+Run locally:
+    uvicorn src.main:app --reload --port 8000
+
+Health check:
+    curl http://localhost:8000/health
+"""
+
+from __future__ import annotations
+
+import logging
+import time
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+
+from . import __version__
+from .config import settings
+
+
+# --- logging -----------------------------------------------------------------
+
+logging.basicConfig(
+    level=settings.log_level.upper(),
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+)
+log = logging.getLogger("smartes-ai")
+
+
+# --- lifecycle ---------------------------------------------------------------
+
+STARTED_AT: float = 0.0
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Startup and shutdown hooks."""
+    global STARTED_AT
+    STARTED_AT = time.time()
+
+    log.info("Smartes AI service starting")
+    log.info("  env:               %s", settings.app_env)
+    log.info("  estate app URL:    %s", settings.estate_app_url)
+    log.info("  frame rate:        %s fps", settings.frame_rate)
+    log.info("  config poll:       %ss", settings.config_poll_seconds)
+    log.info("  contracts path:    %s", settings.contracts_path)
+
+    # TODO(Phase 1): start PipelineManager here.
+    #   from .pipeline import PipelineManager
+    #   app.state.pipeline = PipelineManager(settings)
+    #   await app.state.pipeline.start()
+    app.state.pipeline = None
+
+    yield
+
+    # TODO(Phase 1): stop PipelineManager here.
+    if app.state.pipeline is not None:
+        await app.state.pipeline.stop()
+    log.info("Smartes AI service stopped")
+
+
+# --- app ---------------------------------------------------------------------
+
+app = FastAPI(
+    title="Smartes AI",
+    description="AI security camera add-on for the Smartes estate app.",
+    version=__version__,
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],   # tightened later when we know the frontend origin
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+# --- health ------------------------------------------------------------------
+
+class HealthResponse(BaseModel):
+    ok: bool
+    version: str
+    env: str
+    uptime_s: int
+    cameras: int
+
+
+@app.get("/health", response_model=HealthResponse, tags=["meta"])
+def health() -> HealthResponse:
+    """
+    Liveness + readiness. Returns 200 whenever the process is up.
+    The `cameras` field is 0 until Phase 1 wires up the pipeline.
+    """
+    camera_count = 0
+    pipeline = getattr(app.state, "pipeline", None)
+    if pipeline is not None and hasattr(pipeline, "camera_count"):
+        camera_count = pipeline.camera_count()
+
+    return HealthResponse(
+        ok=True,
+        version=__version__,
+        env=settings.app_env,
+        uptime_s=int(time.time() - STARTED_AT) if STARTED_AT else 0,
+        cameras=camera_count,
+    )
+
+
+@app.get("/", tags=["meta"])
+def root() -> dict:
+    """Root route — helpful when someone opens the service in a browser."""
+    return {
+        "service": "smartes-ai",
+        "version": __version__,
+        "docs": "/docs",
+        "health": "/health",
+    }
