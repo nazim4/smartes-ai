@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-FIXTURES_DIR = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
+FIXTURES_DIR = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "synthetic"
 BASE_T = 1700064000.0
 ALWAYS_NIGHT = {"from": "00:00", "to": "23:59"}
 NEVER_NIGHT = {"from": "00:00", "to": "00:01"}

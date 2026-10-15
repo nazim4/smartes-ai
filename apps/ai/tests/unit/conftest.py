@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from src.rules.base import CameraCtx, EstateCtx, TrackPoint
+from src.behaviours.base import CameraCtx, EstateCtx, TrackPoint
 
-FIXTURES_DIR = Path(__file__).parent / "fixtures"
+FIXTURES_DIR = Path(__file__).parent.parent / "fixtures" / "synthetic"
 
 
 def _load(path: Path):

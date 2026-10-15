@@ -19,7 +19,7 @@ import json
 import sys
 from pathlib import Path
 
-# Make the project root importable so `import src.rules` works
+# Make the project root importable so `import src.behaviours` works
 # regardless of which directory the script is run from.
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -28,10 +28,10 @@ if str(PROJECT_ROOT) not in sys.path:
 import matplotlib.pyplot as plt
 from matplotlib.patches import Polygon as MplPolygon, Rectangle
 
-from src.rules.base import CameraCtx, EstateCtx, TrackPoint
-from src.rules import fence_climb, loitering, car_door, restricted_night
+from src.behaviours.base import CameraCtx, EstateCtx, TrackPoint
+from src.behaviours import fence_climb, loitering, car_door, restricted_night
 
-FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
+FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "synthetic"
 
 ZONE_COLORS = {
     "FENCE": "#FFD400",

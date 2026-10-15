@@ -1,6 +1,6 @@
 """Rule tests. Positives must fire, negatives must stay silent."""
 
-from src.rules import car_door, fence_climb, loitering, restricted_night
+from src.behaviours import car_door, fence_climb, loitering, restricted_night
 
 
 def _assert_case(fixture, mod):
