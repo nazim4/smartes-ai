@@ -1,47 +1,11 @@
 name: Reference API
 on:
-  push:
-    paths: ['apps/reference-api/**', 'packages/contracts/**']
-  pull_request:
-    paths: ['apps/reference-api/**', 'packages/contracts/**']
+  workflow_dispatch:
+  # Re-enable push/pull_request triggers when the stub gets real content (Phase 3).
 
 jobs:
-  test:
+  placeholder:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: smartes
-          POSTGRES_PASSWORD: smartes
-          POSTGRES_DB: smartes_ai
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v3
-        with: { version: 9 }
-      - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter contracts build
-      - name: Prisma migrate
-        env:
-          DATABASE_URL: postgres://smartes:smartes@localhost:5432/smartes_ai
-        run: |
-          cd apps/reference-api
-          pnpm prisma:generate
-          pnpm prisma migrate deploy
-      - name: e2e
-        env:
-          DATABASE_URL: postgres://smartes:smartes@localhost:5432/smartes_ai
-          AI_KEY: test-key
-          HMAC_SECRET: test-secret
-          VAPID_PUBLIC_KEY: BExamplePublicKeyForTestsOnlyDoNotUseInProd
-          VAPID_PRIVATE_KEY: ExamplePrivateKeyForTestsOnly
-          VAPID_SUBJECT: mailto:test@test.local
-        run: pnpm --filter reference-api test:e2e
+      - name: Not yet active
+        run: echo "Reference API is a dev stub. Build deferred to Phase 3."

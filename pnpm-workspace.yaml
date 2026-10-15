@@ -1,4 +1,4 @@
 packages:
-  - 'apps/reference-api'
-  - 'apps/web'
+  - 'apps/stubs/reference-api'
+  - 'apps/stubs/web'
   - 'packages/*'

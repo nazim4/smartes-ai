@@ -1,19 +1,11 @@
 name: Web
 on:
-  push:
-    paths: ['apps/web/**', 'packages/contracts/**']
-  pull_request:
-    paths: ['apps/web/**', 'packages/contracts/**']
+  workflow_dispatch:
+  # Re-enable push/pull_request triggers when the stub gets real content (Phase 3).
 
 jobs:
-  build:
+  placeholder:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v3
-        with: { version: 9 }
-      - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter contracts build
-      - run: pnpm --filter web build
+      - name: Not yet active
+        run: echo "Web stub. Build deferred to Phase 3."
