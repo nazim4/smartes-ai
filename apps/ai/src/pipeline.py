@@ -19,7 +19,7 @@ The pipeline does NOT post alerts anywhere. It hands them to the caller
 from __future__ import annotations
 
 import logging
-from collections import defaultdict
+from collections import defaultdict, deque
 from typing import Callable, Optional
 
 import numpy as np
@@ -65,6 +65,8 @@ class CameraPipeline:
         self.detections_seen = 0
         self.alerts_emitted = 0
 
+        self._frame_buffer: deque[np.ndarray] = deque(maxlen=50)
+
     # --- processing ----------------------------------------------------------
 
     def process_one(self) -> list[dict]:
@@ -84,6 +86,7 @@ class CameraPipeline:
     def process_frame(self, ts: float, frame: np.ndarray) -> list[dict]:
         """Process one already-read frame. Useful for tests."""
         h, w = frame.shape[:2]
+        self._frame_buffer.append(frame.copy())
         tracked, poses = self.tracker.process(frame)
         self.frames_seen += 1
         self._update_history(tracked, poses, ts, w, h)
@@ -100,6 +103,7 @@ class CameraPipeline:
             hit["detectedAt"] = ts
             hit["cameraId"] = self.camera.camera_id
             hit["estateId"] = self.estate.estate_id
+            hit["_snapshots"] = self._snapshot_frames()
             hits.append(hit)
             self.alerts_emitted += 1
         return hits
@@ -159,6 +163,15 @@ class CameraPipeline:
             self.detections_seen += 1
 
         self._prune(ts)
+
+    def _snapshot_frames(self) -> list[np.ndarray]:
+        """Return up to 4 recent frames for the alert snapshot payload."""
+        buf = list(self._frame_buffer)
+        n = len(buf)
+        if n == 0:
+            return []
+        idxs = [n - 1, n - 5, n - 10, n - 20]
+        return [buf[i] for i in idxs if 0 <= i < n]
 
     def _prune(self, now_ts: float) -> None:
         cutoff = now_ts - HISTORY_WINDOW_SEC

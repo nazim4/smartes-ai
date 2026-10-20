@@ -49,15 +49,13 @@ async def lifespan(app: FastAPI):
     log.info("  config poll:       %ss", settings.config_poll_seconds)
     log.info("  contracts path:    %s", settings.contracts_path)
 
-    # TODO(Phase 1): start PipelineManager here.
-    #   from .pipeline import PipelineManager
-    #   app.state.pipeline = PipelineManager(settings)
-    #   await app.state.pipeline.start()
-    app.state.pipeline = None
+    from .orchestrator import PipelineManager
+
+    app.state.pipeline = PipelineManager(settings)
+    await app.state.pipeline.start()
 
     yield
 
-    # TODO(Phase 1): stop PipelineManager here.
     if app.state.pipeline is not None:
         await app.state.pipeline.stop()
     log.info("Smartes AI service stopped")
@@ -79,8 +77,17 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# --- local file serving (dev / pilot) ---------------------------------------
 
-# --- health ------------------------------------------------------------------
+if settings.storage_driver.lower() == "local":
+    from fastapi.staticfiles import StaticFiles
+
+    _files_dir = settings.storage_path
+    _files_dir.mkdir(parents=True, exist_ok=True)
+    app.mount("/files", StaticFiles(directory=str(_files_dir)), name="files")
+
+
+# --- health ---
 
 class HealthResponse(BaseModel):
     ok: bool
