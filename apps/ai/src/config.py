@@ -33,6 +33,7 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
+        populate_by_name=True,
     )
 
     # --- identity ------------------------------------------------------------
@@ -58,6 +59,13 @@ class Settings(BaseSettings):
     r2_bucket: str = Field(default="smartes-ai", alias="R2_BUCKET")
     r2_public_base: str = Field(default="", alias="R2_PUBLIC_BASE")
 
+    # --- storage -------------------------------------------------------------
+    storage_driver: str = Field(default="local", alias="STORAGE_DRIVER")
+    storage_local_dir: str = Field(default="", alias="STORAGE_LOCAL_DIR")
+    storage_public_base: str = Field(
+        default="http://localhost:8000/files", alias="STORAGE_PUBLIC_BASE"
+    )
+
     # --- AI runtime ----------------------------------------------------------
     config_poll_seconds: int = Field(default=60, alias="CONFIG_POLL_SECONDS")
     frame_rate: int = Field(default=5, alias="FRAME_RATE")
@@ -75,6 +83,12 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.app_env.lower() in ("production", "prod")
+    @property
+    def storage_path(self) -> Path:
+        """Filesystem path for the local-disk storage driver."""
+        if self.storage_local_dir:
+            return Path(self.storage_local_dir)
+        return AI_ROOT / "data" / "alerts"
 
     # --- validation ----------------------------------------------------------
     @field_validator("frame_rate")

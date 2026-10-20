@@ -1,0 +1,1 @@
+"""HTTPS client to the Smartes estate app + receiver for security feedback."""
