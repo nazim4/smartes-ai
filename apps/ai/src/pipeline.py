@@ -104,6 +104,7 @@ class CameraPipeline:
             hit["cameraId"] = self.camera.camera_id
             hit["estateId"] = self.estate.estate_id
             hit["_snapshots"] = self._snapshot_frames()
+            hit["_clip_frames"] = list(self._frame_buffer)
             hits.append(hit)
             self.alerts_emitted += 1
         return hits

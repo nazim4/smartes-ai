@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
+import tempfile
 import threading
 import uuid
 from datetime import datetime, timezone
@@ -157,6 +159,7 @@ class PipelineManager:
     async def _handle_alert(self, alert: dict) -> None:
         alert_id = str(uuid.uuid4())
         snapshots: list[np.ndarray] = list(alert.pop("_snapshots", []))
+        clip_frames: list[np.ndarray] = list(alert.pop("_clip_frames", []))
         ts: float = float(alert.get("detectedAt", 0.0))
 
         # 1. Claude double-check (may fail; we still post the alert)
@@ -196,6 +199,22 @@ class PipelineManager:
             except Exception as exc:
                 log.warning("snapshot upload %d failed: %s", i, exc)
 
+        # 2b. Upload clip
+        clip_url = None
+        if clip_frames:
+            video_bytes = _encode_video(clip_frames)
+            if video_bytes:
+                try:
+                    clip_url = await asyncio.to_thread(
+                        self.storage.upload,
+                        alert_id,
+                        "clip.mp4",
+                        video_bytes,
+                        "video/mp4",
+                    )
+                except Exception as exc:
+                    log.warning("clip upload failed: %s", exc)
+
         # 3. Build the spec payload (build plan page 8)
         payload: dict[str, Any] = {
             "alertId": alert_id,
@@ -212,7 +231,7 @@ class PipelineManager:
                 "confidence": ai_check["confidence"],
             },
             "snapshots": urls,
-            "clip": None,  # 20s ring-buffer clip added in follow-up commit
+            "clip": clip_url,
         }
         if alert.get("zone"):
             payload["zone"] = alert["zone"]
@@ -236,6 +255,26 @@ def _encode_jpeg(frame: np.ndarray, quality: int = 70) -> Optional[bytes]:
     if not ok:
         return None
     return buf.tobytes()
+
+
+def _encode_video(frames: list[np.ndarray], fps: float = 5.0) -> Optional[bytes]:
+    if not frames:
+        return None
+    h, w = frames[0].shape[:2]
+    tmp = tempfile.NamedTemporaryFile(suffix=".mp4", delete=False)
+    tmp_path = tmp.name
+    tmp.close()
+    try:
+        fourcc = cv2.VideoWriter_fourcc(*"mp4v")
+        out = cv2.VideoWriter(tmp_path, fourcc, fps, (w, h))
+        for f in frames:
+            out.write(f)
+        out.release()
+        with open(tmp_path, "rb") as f:
+            return f.read()
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
 
 
 class _CameraWorker:

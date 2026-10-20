@@ -127,3 +127,23 @@ async def test_stop_is_idempotent(test_settings: Settings):
     mgr = PipelineManager(test_settings)
     await mgr.stop()
     await mgr.stop()  # must not raise
+
+
+def test_encode_video_creates_mp4():
+    from src.orchestrator import _encode_video
+    
+    # 5 fake 1080p frames
+    frames = [np.zeros((1080, 1920, 3), dtype=np.uint8) for _ in range(5)]
+    video_bytes = _encode_video(frames, fps=5.0)
+    
+    # Assert it returned bytes
+    assert video_bytes is not None
+    assert isinstance(video_bytes, bytes)
+    assert len(video_bytes) > 0
+    # MP4 magic bytes start with 'ftyp' at offset 4
+    assert b"ftyp" in video_bytes[:20]
+
+
+def test_encode_video_handles_empty():
+    from src.orchestrator import _encode_video
+    assert _encode_video([]) is None
