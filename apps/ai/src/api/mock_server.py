@@ -65,7 +65,7 @@ def get_config(x_ai_key: str = Header(...)):
             "cameras": [{
                 "cameraId": "cam_demo",
                 "name": "Front gate",
-                "streamUrl": "tests/fixtures/recorded/demo_real_footage.mp4",
+                "streamUrl": "rtsp://127.0.0.1:8554/cam_demo",
                 "zones": [{"type": "LOITER", "name": "gate", "points": [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]}],
             }],
         }]
