@@ -45,3 +45,4 @@ logs/
 
 # Local storage artefacts
 apps/ai/data/
+*.mp4
