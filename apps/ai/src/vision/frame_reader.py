@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import logging
 import queue
+import re
 import threading
 import time
 from typing import Optional
@@ -35,6 +36,11 @@ RECONNECT_INTERVAL_SEC = 3.0
 STALE_AFTER_SEC = 30.0
 
 STREAM_SCHEMES = ("rtsp://", "rtmp://", "http://", "https://", "udp://")
+
+
+def redact(source) -> str:
+    """Hide the password in a stream URL before logging it."""
+    return re.sub(r"://([^:/@]+):[^@]*@", r"://\1:****@", str(source))
 
 
 class FrameReader:
@@ -118,7 +124,7 @@ class FrameReader:
                 continue
 
             self._connected = True
-            log.info("[%s] connected to %s", self.name, self.source)
+            log.info("[%s] connected to %s", self.name, redact(self.source))
 
             try:
                 self._pump(cap, interval)

@@ -5,6 +5,9 @@ and one async consumer that enriches alerts (Claude + uploads) and posts
 them to the estate app. The pipeline hands us raw alerts; we stamp an
 alertId, ISO detectedAt, Claude verdict/description, snapshot URLs, and
 send to POST /api/ai/alerts.
+
+Each config poll also syncs every estate's face gallery (enrolled
+residents/staff) so cameras can label people as known or unknown.
 """
 
 from __future__ import annotations
@@ -24,10 +27,13 @@ import numpy as np
 from .api.client import EstateAppClient, EstateAppError
 from .behaviours.base import CameraCtx, EstateCtx
 from .config import Settings
+from .faces.engine import FaceEngine
+from .faces.gallery import FaceGallery
+from .faces.identity import TrackIdentities
 from .llm.claude_check import double_check
 from .pipeline import CameraPipeline
 from .storage import Storage, make_storage
-from .vision.frame_reader import FrameReader
+from .vision.frame_reader import FrameReader, redact
 from .vision.tracker import Tracker
 
 log = logging.getLogger(__name__)
@@ -42,6 +48,9 @@ class PipelineManager:
         self.storage: Storage = make_storage(settings)
 
         self._cameras: dict[str, _CameraWorker] = {}
+        self._galleries: dict[str, FaceGallery] = {}
+        self._face_engine: Optional[FaceEngine] = None
+        self._face_engine_failed = False
         self._alert_queue: asyncio.Queue[dict] = asyncio.Queue()
         self._loop: Optional[asyncio.AbstractEventLoop] = None
         self._config_task: Optional[asyncio.Task] = None
@@ -77,6 +86,13 @@ class PipelineManager:
     def camera_count(self) -> int:
         return len(self._cameras)
 
+    def camera_ids(self) -> list[str]:
+        return list(self._cameras)
+
+    def live_jpeg(self, camera_id: str) -> Optional[bytes]:
+        worker = self._cameras.get(camera_id)
+        return worker.pipeline.live_jpeg() if worker is not None else None
+
     # --- config reload -------------------------------------------------------
 
     async def _config_loop(self) -> None:
@@ -105,10 +121,12 @@ class PipelineManager:
                     "nightHours", {"from": "22:00", "to": "05:30"}
                 ),
             )
+            await self._sync_gallery(estate["estateId"], estate.get("people", []))
             for cam in estate.get("cameras", []):
                 camera_ctx = CameraCtx(
                     camera_id=cam["cameraId"],
                     zones=cam.get("zones", []),
+                    face_recognition=bool(cam.get("faceRecognition", True)),
                 )
                 wanted[cam["cameraId"]] = (
                     camera_ctx,
@@ -133,10 +151,57 @@ class PipelineManager:
                 stream_url=stream_url,
                 settings=self.settings,
                 on_alert=self._push_alert_from_thread,
+                identities=self._identities_for(camera, estate),
             )
             worker.start()
             self._cameras[cam_id] = worker
-            log.info("camera started: %s (%s)", cam_id, stream_url)
+            log.info("camera started: %s (%s)", cam_id, redact(stream_url))
+
+    # --- face recognition ----------------------------------------------------
+
+    def _engine(self) -> Optional[FaceEngine]:
+        """Load the face models once. If that fails, run without faces."""
+        if self._face_engine is None and not self._face_engine_failed:
+            try:
+                self._face_engine = FaceEngine(self.settings.models_path)
+            except Exception as exc:
+                self._face_engine_failed = True
+                log.error("face recognition disabled, model load failed: %s", exc)
+        return self._face_engine
+
+    async def _sync_gallery(self, estate_id: str, people: list[dict]) -> None:
+        if not self.settings.face_recognition:
+            return
+        gallery = self._galleries.setdefault(estate_id, FaceGallery())
+        engine = await asyncio.to_thread(self._engine)
+        if engine is None:
+            return
+        try:
+            await asyncio.to_thread(
+                gallery.sync, people, self._load_photo, engine.embed_largest
+            )
+        except Exception as exc:
+            log.exception("face gallery sync failed for %s: %s", estate_id, exc)
+
+    def _load_photo(self, url: str) -> Optional[np.ndarray]:
+        try:
+            data = self.client.fetch_bytes(url)
+        except Exception as exc:
+            log.warning("photo download failed: %s", exc)
+            return None
+        arr = np.frombuffer(data, dtype=np.uint8)
+        return cv2.imdecode(arr, cv2.IMREAD_COLOR)
+
+    def _identities_for(
+        self, camera: CameraCtx, estate: EstateCtx
+    ) -> Optional[TrackIdentities]:
+        if not (self.settings.face_recognition and camera.face_recognition):
+            return None
+        engine = self._face_engine
+        gallery = self._galleries.get(estate.estate_id)
+        if engine is None or gallery is None:
+            return None
+        return TrackIdentities(gallery, engine.embed_person)
 
     # --- alert pipeline ------------------------------------------------------
 
@@ -235,6 +300,8 @@ class PipelineManager:
         }
         if alert.get("zone"):
             payload["zone"] = alert["zone"]
+        if alert.get("person"):
+            payload["person"] = alert["person"]
 
         # 4. Post to the estate app
         try:
@@ -287,6 +354,7 @@ class _CameraWorker:
         stream_url: str,
         settings: Settings,
         on_alert: Callable[[dict], None],
+        identities: Optional[TrackIdentities] = None,
     ):
         self.camera = camera
         self.estate = estate
@@ -304,6 +372,7 @@ class _CameraWorker:
             estate=estate,
             reader=self.reader,
             tracker=self.tracker,
+            identities=identities,
         )
         self._stop = threading.Event()
         self._thread: Optional[threading.Thread] = None

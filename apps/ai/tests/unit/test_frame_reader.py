@@ -57,3 +57,11 @@ def test_reader_stop_is_idempotent():
     reader = FrameReader("rtsp://invalid.example.com/nope")
     reader.stop()
     reader.stop()
+
+def test_redact_hides_camera_password():
+    from src.vision.frame_reader import redact
+
+    url = "rtsp://admin:S3cret_Pass!@192.168.1.64:554/Streams/Channels/101"
+    assert redact(url) == "rtsp://admin:****@192.168.1.64:554/Streams/Channels/101"
+    assert redact("C:/videos/demo.mp4") == "C:/videos/demo.mp4"
+    assert redact(0) == "0"

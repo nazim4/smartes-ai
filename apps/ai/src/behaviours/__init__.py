@@ -1,14 +1,15 @@
 """
-Rules package — the four behaviours from the Smartes AI build plan.
+Rules package — the behaviours that raise alerts.
+
+Four come from the Smartes AI build plan (page 10); unknown_night was
+added with face recognition.
 
 Each module exposes:
   - a Rule subclass
   - a module-level `rule` instance
   - a `check(history, camera, estate)` function that delegates to `rule.check`
-
-See page 10 of the AI security camera build plan for the source spec.
 """
 
-from . import car_door, fence_climb, loitering, restricted_night
+from . import car_door, fence_climb, loitering, restricted_night, unknown_night
 
-__all__ = ["car_door", "fence_climb", "loitering", "restricted_night"]
+__all__ = ["car_door", "fence_climb", "loitering", "restricted_night", "unknown_night"]

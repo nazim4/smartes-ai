@@ -15,7 +15,7 @@ importers:
         specifier: ^5.4.0
         version: 5.9.3
 
-  apps/stubs/reference-api:
+  apps/estate-api-stub:
     dependencies:
       '@nestjs/common':
         specifier: ^12.0.1

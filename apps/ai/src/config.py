@@ -17,12 +17,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # --- path helpers ------------------------------------------------------------
 
 AI_ROOT = Path(__file__).resolve().parent.parent          # apps/ai/
-REPO_ROOT = AI_ROOT.parent.parent                          # repo root
-
-
-def _default_contracts_dir() -> Path:
-    """Look for packages/contracts/dist relative to the repo root."""
-    return REPO_ROOT / "packages" / "contracts" / "dist"
 
 
 # --- settings ----------------------------------------------------------------
@@ -70,15 +64,17 @@ class Settings(BaseSettings):
     config_poll_seconds: int = Field(default=60, alias="CONFIG_POLL_SECONDS")
     frame_rate: int = Field(default=5, alias="FRAME_RATE")
 
-    # --- contracts -----------------------------------------------------------
-    contracts_dir: Optional[str] = Field(default=None, alias="CONTRACTS_DIR")
+    # --- face recognition ----------------------------------------------------
+    face_recognition: bool = Field(default=True, alias="FACE_RECOGNITION")
+    models_dir: str = Field(default="", alias="MODELS_DIR")
 
     # --- derived -------------------------------------------------------------
     @property
-    def contracts_path(self) -> Path:
-        if self.contracts_dir:
-            return Path(self.contracts_dir)
-        return _default_contracts_dir()
+    def models_path(self) -> Path:
+        """Where downloaded ONNX face models are kept."""
+        if self.models_dir:
+            return Path(self.models_dir)
+        return AI_ROOT / "models"
 
     @property
     def is_production(self) -> bool:

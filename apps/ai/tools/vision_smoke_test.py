@@ -29,7 +29,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 import cv2
 
-from src.vision.frame_reader import FrameReader
+from src.vision.frame_reader import FrameReader, redact
 from src.vision.detector import YoloDetector
 from src.vision.tracker import Tracker
 
@@ -81,7 +81,7 @@ def main():
                     help="Skip pose extraction (faster)")
     args = ap.parse_args()
 
-    print(f"Opening source: {args.source}")
+    print(f"Opening source: {redact(args.source)}")
     reader = FrameReader(args.source, target_fps=args.fps, name="smoke").start()
 
     print("Loading detector and tracker ...")
