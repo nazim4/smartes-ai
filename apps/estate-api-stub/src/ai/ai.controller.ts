@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, UseGuards, Param } from '@nestjs/common';
 import { HmacGuard } from './hmac.guard';
 import { AiKeyGuard } from './ai-key.guard';
 import { PrismaService } from '../prisma/prisma.service';
@@ -10,7 +10,6 @@ export class AiController {
   @Get('config')
   @UseGuards(AiKeyGuard)
   async getConfig() {
-    // Everything the AI service needs: estates, their cameras, and enrolled people
     const estates = await this.prisma.estate.findMany({
       include: { cameras: true, people: true },
     });
@@ -40,7 +39,6 @@ export class AiController {
   @Post('alerts')
   @UseGuards(HmacGuard)
   async receiveAlert(@Body() body: any) {
-    // Save the alert to PostgreSQL
     const alert = await this.prisma.securityAlert.create({
       data: {
         id: body.alertId,
@@ -60,7 +58,26 @@ export class AiController {
     });
 
     console.log(`\n🚨 NEW ALERT SAVED: ${alert.behaviour} (${alert.severity}) person=${alert.personCategory ?? '-'}`);
-
     return { ok: true, received: alert.id };
+  }
+
+  @Get('alerts')
+  async getAlerts() {
+    return this.prisma.securityAlert.findMany({
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  @Post('alerts/:id/status')
+  async updateAlertStatus(
+    @Param('id') id: string,
+    @Body('status') status: string,
+  ) {
+    const updated = await this.prisma.securityAlert.update({
+      where: { id },
+      data: { status },
+    });
+    console.log(`\n🛡️ ALERT ${id} MARKED AS ${status}`);
+    return updated;
   }
 }

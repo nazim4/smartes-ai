@@ -17,7 +17,7 @@ COLOURS = {
     "RESIDENT": (80, 175, 40),
     "STAFF": (200, 120, 30),
     "UNKNOWN": (40, 40, 220),
-    "UNVERIFIED": (190, 190, 190),
+    "UNVERIFIED": (0, 255, 0),
 }
 VEHICLE_COLOUR = (0, 170, 255)
 VEHICLE_NAMES = {1: "car", 2: "motorcycle"}
