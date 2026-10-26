@@ -1,7 +1,8 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
-import 'dotenv/config';
+import * as dotenv from 'dotenv';
+dotenv.config();
 
 // Standard Postgres driver: works with the local docker database
 // (docker-compose.yml), Prisma Postgres, Neon, Supabase, RDS, etc.
