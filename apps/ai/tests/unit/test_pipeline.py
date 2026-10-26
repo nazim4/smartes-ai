@@ -129,8 +129,55 @@ def test_pipeline_cooldown_suppresses_repeats():
         assert b["detectedAt"] - a["detectedAt"] >= 120.0
 
 
+class FakeIdentities:
+    """Labels every track UNKNOWN once observed."""
+
+    def __init__(self):
+        self.seen = set()
+
+    def observe(self, track_id, ts, frame, bbox_px):
+        self.seen.add(track_id)
+
+    def get(self, track_id):
+        from src.faces.identity import Identity
+        return Identity(category="UNKNOWN" if track_id in self.seen else "UNVERIFIED")
+
+    def forget_except(self, active_ids):
+        self.seen &= active_ids
+
+
+def test_pipeline_attaches_identity_and_fires_unknown_at_night():
+    from datetime import datetime
+
+    night = datetime(2026, 10, 23, 23, 0).timestamp()
+    dets = FakeDetections(xyxy=[[900, 500, 1000, 1000]], cls=[0], tracker_id=[1])
+    reader = FakeReader([(night, _frame())])
+    tracker = FakeTracker([(dets, {})])
+
+    pipeline = CameraPipeline(
+        _camera(), _estate(), reader, tracker, identities=FakeIdentities()
+    )
+    alerts = pipeline.process_one()
+
+    assert pipeline.history[1][-1].identity == "UNKNOWN"
+    unknown = [a for a in alerts if a["behaviour"] == "UNKNOWN_PERSON_NIGHT"]
+    assert len(unknown) == 1
+    assert unknown[0]["person"] == {"category": "UNKNOWN"}
+
+
 def test_pipeline_handles_empty_frames_gracefully():
     reader = FakeReader([])
     tracker = FakeTracker([])
     pipeline = CameraPipeline(_camera(), _estate(), reader, tracker)
     assert pipeline.process_one() == []
+
+def test_live_jpeg_draws_latest_frame():
+    dets = FakeDetections(xyxy=[[900, 500, 1000, 1000]], cls=[0], tracker_id=[4])
+    pipeline = CameraPipeline(
+        _camera(), _estate(), FakeReader([(1700000000.0, _frame())]),
+        FakeTracker([(dets, {})]),
+    )
+    assert pipeline.live_jpeg() is None          # nothing read yet
+    pipeline.process_one()
+    jpeg = pipeline.live_jpeg()
+    assert jpeg is not None and jpeg[:2] == b"\xff\xd8"   # JPEG magic bytes

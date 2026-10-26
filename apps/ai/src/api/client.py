@@ -49,6 +49,15 @@ class EstateAppClient:
             raise EstateAppError(f"alert post failed: HTTP {r.status_code}: {r.text[:200]}")
         return r.json()
 
+    def fetch_bytes(self, url: str) -> bytes:
+        """Download a file (e.g. an enrolled person's photo). Relative URLs use the estate app base."""
+        if url.startswith("/"):
+            url = f"{self.base_url}{url}"
+        r = self._client.get(url, headers=self._auth_headers())
+        if r.status_code >= 300:
+            raise EstateAppError(f"download failed: HTTP {r.status_code}: {url}")
+        return r.content
+
     def _auth_headers(self) -> dict[str, str]:
         return {"x-ai-key": self.settings.ai_key}
 

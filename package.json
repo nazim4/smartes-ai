@@ -3,9 +3,7 @@
   "private": true,
   "packageManager": "pnpm@9.0.0",
   "scripts": {
-    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
-    "dev:api": "pnpm --filter reference-api dev",
-    "dev:web": "pnpm --filter web dev",
+    "dev:api": "pnpm --filter estate-api-stub start:dev",
     "test": "pnpm --recursive test",
     "build": "pnpm --recursive build"
   },

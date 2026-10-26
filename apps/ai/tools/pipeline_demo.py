@@ -26,7 +26,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.behaviours.base import CameraCtx, EstateCtx
 from src.pipeline import CameraPipeline
-from src.vision.frame_reader import FrameReader
+from src.vision.frame_reader import FrameReader, redact
 from src.vision.tracker import Tracker
 
 
@@ -74,7 +74,7 @@ def main():
     tracker = Tracker(enable_pose=not args.no_pose)
     pipeline = CameraPipeline(camera, estate, reader, tracker)
 
-    print(f"Reading from: {args.source}")
+    print(f"Reading from: {redact(args.source)}")
     print(f"Target:       {args.frames} frames")
     print("(CPU inference — slower than real time. That's expected.)")
     print()

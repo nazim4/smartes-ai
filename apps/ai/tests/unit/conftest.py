@@ -6,6 +6,10 @@ from pathlib import Path
 import pytest
 
 from src.behaviours.base import CameraCtx, EstateCtx, TrackPoint
+from src.config import Settings
+
+# Tests must not depend on a developer's local apps/ai/.env (camera URLs, keys).
+Settings.model_config["env_file"] = None
 
 FIXTURES_DIR = Path(__file__).parent.parent / "fixtures" / "synthetic"
 

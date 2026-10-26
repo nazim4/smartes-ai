@@ -36,6 +36,7 @@ BEHAVIOUR_FENCE = "FENCE_CLIMB"
 BEHAVIOUR_LOITER = "LOITERING"
 BEHAVIOUR_CAR_DOOR = "CAR_DOOR_CHECKING"
 BEHAVIOUR_RESTRICTED_NIGHT = "RESTRICTED_AREA_NIGHT"
+BEHAVIOUR_UNKNOWN_NIGHT = "UNKNOWN_PERSON_NIGHT"
 
 
 # --- data structures ---------------------------------------------------------
@@ -49,6 +50,7 @@ class TrackPoint:
     bbox: tuple[float, float, float, float]      # x1, y1, x2, y2
     kps: Optional[list] = None                   # pose keypoints (17, 2) or None
     cls: int = 0                                 # 0=person, 1=car, 2=motorcycle
+    identity: Optional[str] = None               # RESIDENT|STAFF|UNKNOWN|UNVERIFIED (people only)
 
 
 @dataclass
@@ -61,6 +63,7 @@ class CameraCtx:
     #                 "points": [[x1,y1], [x2,y2], ...]}  # fractions 0..1
     width: int = 1920
     height: int = 1080
+    face_recognition: bool = True                # off for cameras too far to see faces
 
 
 @dataclass
