@@ -2,6 +2,16 @@
   "name": "smartes-ai",
   "private": true,
   "packageManager": "pnpm@9.0.0",
+  "pnpm": {
+    "overrides": {
+      "undici": ">=6.29.1",
+      "body-parser": ">=2.4.0",
+      "multer": ">=2.5.0",
+      "glob": ">=14.0.2",
+      "minimatch": ">=11.0.1",
+      "tmp": ">=0.2.6"
+    }
+  },
   "scripts": {
     "dev:api": "pnpm --filter estate-api-stub start:dev",
     "test": "pnpm --recursive test",
