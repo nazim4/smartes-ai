@@ -129,7 +129,7 @@ async def test_stop_is_idempotent(test_settings: Settings):
     await mgr.stop()  # must not raise
 
 
-def test_encode_video_creates_mp4():
+def test_encode_video_creates_webm():
     from src.orchestrator import _encode_video
     
     # 5 fake 1080p frames
@@ -140,8 +140,8 @@ def test_encode_video_creates_mp4():
     assert video_bytes is not None
     assert isinstance(video_bytes, bytes)
     assert len(video_bytes) > 0
-    # MP4 magic bytes start with 'ftyp' at offset 4
-    assert b"ftyp" in video_bytes[:20]
+    # WebM magic bytes start with EBML header
+    assert video_bytes[:4] == b'\x1aE\xdf\xa3'
 
 
 def test_encode_video_handles_empty():
