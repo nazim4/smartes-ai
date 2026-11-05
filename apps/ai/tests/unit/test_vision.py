@@ -55,7 +55,7 @@ def test_detector_filters_to_people_and_cars(mock_yolo, fake_frame):
 
 
 @patch("src.vision.tracker.YOLO")
-@patch("src.vision.tracker.sv.ByteTrack")
+@patch("src.vision.tracker.sv.ByteTrack", new_callable=MagicMock)
 def test_tracker_wraps_byte_track(mock_bytetrack, mock_pose_yolo, fake_frame):
     # Mock the detector output
     fake_detections = [

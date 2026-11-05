@@ -74,7 +74,7 @@ setuptools
 six
 sniffio
 starlette
-supervision
+supervision==0.30.0
 sympy
 torch
 torchvision
