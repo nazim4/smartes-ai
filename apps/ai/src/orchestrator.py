@@ -273,9 +273,9 @@ class PipelineManager:
                     clip_url = await asyncio.to_thread(
                         self.storage.upload,
                         alert_id,
-                        "clip.mp4",
+                        "clip.webm",
                         video_bytes,
-                        "video/mp4",
+                        "video/webm",
                     )
                 except Exception as exc:
                     log.warning("clip upload failed: %s", exc)
@@ -328,11 +328,11 @@ def _encode_video(frames: list[np.ndarray], fps: float = 5.0) -> Optional[bytes]
     if not frames:
         return None
     h, w = frames[0].shape[:2]
-    tmp = tempfile.NamedTemporaryFile(suffix=".mp4", delete=False)
+    tmp = tempfile.NamedTemporaryFile(suffix=".webm", delete=False)
     tmp_path = tmp.name
     tmp.close()
     try:
-        fourcc = cv2.VideoWriter_fourcc(*"mp4v")
+        fourcc = cv2.VideoWriter_fourcc(*"vp80")
         out = cv2.VideoWriter(tmp_path, fourcc, fps, (w, h))
         for f in frames:
             out.write(f)

@@ -63,6 +63,30 @@ export default function Home() {
             {alerts.length} Total Alerts
           </div>
         </header>
+        {/* Live Camera Feed Section */}
+        <div className="mb-8 bg-gray-900 border border-gray-800 rounded-xl overflow-hidden shadow-lg">
+          <div className="p-4 border-b border-gray-800 bg-gray-950 flex justify-between items-center">
+            <h2 className="text-xl font-bold text-gray-200 flex items-center gap-3">
+              <span className="w-3 h-3 rounded-full bg-red-500 animate-pulse"></span>
+              LIVE: cam_demo
+            </h2>
+            <a 
+              href="http://localhost:8000/cameras/cam_demo/live" 
+              target="_blank" 
+              rel="noreferrer"
+              className="text-sm text-blue-400 hover:text-blue-300 underline"
+            >
+              Open full stream
+            </a>
+          </div>
+          <div className="w-full bg-black flex justify-center min-h-[300px] max-h-[600px] overflow-hidden">
+            <img 
+              src="http://localhost:8000/cameras/cam_demo/live" 
+              alt="Live Camera Feed" 
+              className="w-full object-contain"
+            />
+          </div>
+        </div>
 
         {loading ? (
           <div className="text-center py-20 text-gray-400 animate-pulse text-xl">
